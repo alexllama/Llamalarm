@@ -153,10 +153,10 @@ Tap **+** on the alarm list. The editor supports:
 
 The list is sorted by clock time from midnight onward (12:00 AM → 11:59 PM), ignoring dates.
 It shows each alarm's schedule and "Next ring: …". Use the on/off switch to enable or
-disable an alarm, or swipe an alarm left or right to delete it. Deleting shows an **Undo**
-snackbar so an accidental swipe can be reverted. Turning an old one-time alarm back on moves it
-to the next occurrence of its time instead of refusing to schedule a date that has passed. The
-overflow menu (⋮) on an alarm offers:
+disable an alarm. To delete, drag an alarm most of the way left or right — or use the menu — and
+confirm the prompt; an **Undo** snackbar then appears so even a confirmed deletion can be
+reverted. Turning an old one-time alarm back on moves it to the next occurrence of its time
+instead of refusing to schedule a date that has passed. The overflow menu (⋮) on an alarm offers:
 
 | Action | Behavior |
 | --- | --- |
@@ -164,7 +164,7 @@ overflow menu (⋮) on an alarm offers:
 | **Skip next occurrence** | Skip only the next scheduled instance. For a one-time alarm this turns it off. |
 | **Pause… / Change pause** | Pick an inclusive start and end date; every occurrence in that window is skipped. |
 | **Resume (clear pause)** | Remove the pause window. |
-| **Delete** | Remove the alarm; an **Undo** snackbar appears afterwards. |
+| **Delete** | Ask to confirm, then remove the alarm; an **Undo** snackbar appears afterwards. |
 
 ## When the alarm rings
 

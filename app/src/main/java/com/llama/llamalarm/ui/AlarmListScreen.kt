@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -91,6 +92,7 @@ fun AlarmListScreen(
 ) {
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    var pendingDelete by remember { mutableStateOf<Alarm?>(null) }
     val displayPermissions = rememberDisplayPermissions()
     // Clock order only, from midnight onward — the date/repeat schedule is not part of the sort.
     val sortedAlarms = remember(alarms) {
@@ -192,11 +194,22 @@ fun AlarmListScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(sortedAlarms, key = { it.id }) { alarm ->
-                        val dismissState = rememberSwipeToDismissBoxState()
+                        val dismissState = rememberSwipeToDismissBoxState(
+                            // A deliberate, long drag is needed, and even then the swipe only
+                            // asks for confirmation instead of deleting immediately.
+                            positionalThreshold = { distance -> distance * 0.72f },
+                            confirmValueChange = { value ->
+                                if (value == SwipeToDismissBoxValue.Settled) {
+                                    true
+                                } else {
+                                    pendingDelete = alarm
+                                    false
+                                }
+                            },
+                        )
                         SwipeToDismissBox(
                             state = dismissState,
-                            // Either direction deletes; the icon follows the swipe side.
-                            onDismiss = { onDelete(alarm.id) },
+                            // Either direction asks to delete; the icon follows the swipe side.
                             backgroundContent = {
                                 Row(
                                     modifier = Modifier
@@ -226,13 +239,42 @@ fun AlarmListScreen(
                                 onSkipNext = { onSkipNext(alarm.id) },
                                 onPause = { onPause(alarm) },
                                 onClearPause = { onClearPause(alarm.id) },
-                                onDelete = { onDelete(alarm.id) },
+                                onDelete = { pendingDelete = alarm },
                             )
                         }
                     }
                 }
             }
         }
+    }
+
+    val toDelete = pendingDelete
+    if (toDelete != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete alarm?") },
+            text = {
+                Text(
+                    listOfNotNull(
+                        Format.timeOfDay(toDelete.hour, toDelete.minute),
+                        toDelete.label.takeIf { it.isNotBlank() },
+                    ).joinToString(" · "),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    onDelete(toDelete.id)
+                }) {
+                    Text("Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 }
 
