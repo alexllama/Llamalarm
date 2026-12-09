@@ -10,6 +10,7 @@ import com.llama.llamalarm.LlamalarmApp
 import com.llama.llamalarm.domain.Alarm
 import com.llama.llamalarm.domain.AppSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -27,6 +28,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val alarms: StateFlow<List<Alarm>> = repository.alarms
     val settings: StateFlow<AppSettings> = settingsRepository.settings
 
+    private val _recentlyDeleted = MutableStateFlow<Alarm?>(null)
+    val recentlyDeleted: StateFlow<Alarm?> = _recentlyDeleted
+
     fun getAlarm(id: String): Alarm? = repository.get(id)
 
     fun canScheduleExactAlarms(): Boolean = scheduler.canScheduleExactAlarms()
@@ -38,7 +42,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             } else {
                 repository.get(alarm.id)?.ringtoneUri
             }
+            val restoreDeleted = !isNew && _recentlyDeleted.value?.id == alarm.id
             val saved = if (isNew) repository.create(alarm) else repository.upsert(alarm.copy(id = alarm.id))
+            if (restoreDeleted) _recentlyDeleted.value = null
             scheduler.reschedule(saved.id)
             // Remember the chosen ringtone for future alarms, but only when it actually changed.
             if (previousRingtoneUri != saved.ringtoneUri) {
@@ -56,9 +62,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             scheduler.cancel(id)
             scheduler.cancelShownNotice(id)
-            repository.delete(id)
+            val deleted = repository.delete(id)
             container.instanceRepository.remove(id)
+            if (deleted != null) _recentlyDeleted.value = deleted
         }
+    }
+
+    fun undoDelete(id: String) {
+        viewModelScope.launch {
+            val deleted = _recentlyDeleted.value
+            if (deleted?.id == id) {
+                repository.restore(deleted)
+                scheduler.reschedule(id)
+                _recentlyDeleted.value = null
+            }
+        }
+    }
+
+    fun dismissUndo() {
+        _recentlyDeleted.value = null
     }
 
     fun setEnabled(id: String, enabled: Boolean) {

@@ -36,6 +36,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Switch
@@ -80,14 +84,43 @@ fun AlarmListScreen(
     onPause: (Alarm) -> Unit,
     onClearPause: (String) -> Unit,
     onDelete: (String) -> Unit,
+    recentlyDeleted: Alarm?,
+    onUndoDelete: (String) -> Unit,
+    onDismissUndo: () -> Unit,
     onRequestExactAlarmSettings: () -> Unit,
 ) {
     val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
     val displayPermissions = rememberDisplayPermissions()
     // Clock order only, from midnight onward — the date/repeat schedule is not part of the sort.
     val sortedAlarms = remember(alarms) {
         alarms.sortedWith(compareBy<Alarm> { it.hour }.thenBy { it.minute })
     }
+    // Pause windows that have already ended should disappear instead of lingering on the alarm.
+    val expiredPauseIds = remember(alarms) {
+        val today = LocalDate.now()
+        alarms.filter { it.pauseEnd?.isBefore(today) == true }.map { it.id }
+    }
+    LaunchedEffect(expiredPauseIds) {
+        expiredPauseIds.forEach(onClearPause)
+    }
+
+    val deleted = recentlyDeleted
+    LaunchedEffect(deleted?.id) {
+        if (deleted == null) return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = "Alarm deleted",
+            actionLabel = "Undo",
+            withDismissAction = true,
+            duration = SnackbarDuration.Long,
+        )
+        if (result == SnackbarResult.ActionPerformed) {
+            onUndoDelete(deleted.id)
+        } else {
+            onDismissUndo()
+        }
+    }
+
     val notificationsLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { }
@@ -101,6 +134,7 @@ fun AlarmListScreen(
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text("Llamalarm") },
@@ -314,13 +348,19 @@ private fun AlarmCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                val nextLine = when {
-                    !alarm.enabled -> "Off"
-                    pauseActive -> "Paused until " + alarm.pauseEnd?.format(Format.dateMedium)
-                    alarm.skipNextAt != null -> "Next occurrence skipped"
-                    else -> {
-                        val next = OccurrenceCalculator.nextOccurrence(alarm, Instant.now())
-                        next?.let { "Next " + Format.relativeToNow(it) } ?: "No upcoming occurrence"
+                val nextLine = run {
+                    val now = Instant.now()
+                    val next = OccurrenceCalculator.nextOccurrence(alarm, now)
+                    val nextIgnoringSkip = alarm.skipNextAt?.let {
+                        OccurrenceCalculator.nextOccurrenceIgnoringSkip(alarm, now)
+                    }
+                    val skipApplies = next != null && nextIgnoringSkip != null && next != nextIgnoringSkip
+                    when {
+                        !alarm.enabled -> "Off"
+                        pauseActive -> "Paused until " + alarm.pauseEnd?.format(Format.dateMedium)
+                        skipApplies -> "Skipped next · rings " + Format.relativeToNow(next!!)
+                        next != null -> "Next " + Format.relativeToNow(next)
+                        else -> "No upcoming occurrence"
                     }
                 }
                 Text(

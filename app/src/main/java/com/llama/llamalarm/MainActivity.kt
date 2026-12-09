@@ -50,6 +50,7 @@ private fun LlamalarmRoot() {
     val vm: MainViewModel = viewModel()
     val alarms by vm.alarms.collectAsState()
     val settings by vm.settings.collectAsState()
+    val recentlyDeleted by vm.recentlyDeleted.collectAsState()
     val canScheduleExact = rememberExactAlarmPermission()
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -80,6 +81,9 @@ private fun LlamalarmRoot() {
             onPause = { pauseTarget = it },
             onClearPause = vm::clearPause,
             onDelete = vm::deleteAlarm,
+            recentlyDeleted = recentlyDeleted,
+            onUndoDelete = vm::undoDelete,
+            onDismissUndo = vm::dismissUndo,
             onRequestExactAlarmSettings = {
                 runCatching { context.startActivity(exactAlarmSettingsIntent(context)) }
             },

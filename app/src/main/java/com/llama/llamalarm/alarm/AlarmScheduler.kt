@@ -10,7 +10,6 @@ import androidx.core.app.AlarmManagerCompat
 import com.llama.llamalarm.MainActivity
 import com.llama.llamalarm.R
 import com.llama.llamalarm.domain.Alarm
-import com.llama.llamalarm.domain.AlarmType
 import com.llama.llamalarm.domain.RingInstance
 import com.llama.llamalarm.domain.RingPhase
 import com.llama.llamalarm.ringing.AlarmNotifications
@@ -63,7 +62,9 @@ class AlarmScheduler(private val context: Context) {
     suspend fun reschedule(alarmId: String, cancelNotice: Boolean = true) {
         val container = container()
         val repository = container.alarmRepository
-        val alarm = repository.get(alarmId) ?: return
+        // Clear a stale skip/pause before scheduling. Leaving one in place can make a one-shot
+        // alarm look impossible to turn on because its next occurrence resolves to null.
+        val alarm = repository.resetStaleState(alarmId) ?: return
         cancel(alarmId)
         if (cancelNotice) notifications.cancelUpcoming(alarmId)
         val next = if (alarm.enabled) {
@@ -73,9 +74,6 @@ class AlarmScheduler(private val context: Context) {
         }
         if (next == null) {
             notifications.cancelUpcoming(alarmId)
-            if (alarm.type == AlarmType.ONE_SHOT && alarm.enabled) {
-                repository.setEnabled(alarmId, false)
-            }
             repository.updateNextTrigger(alarmId, null)
             return
         }

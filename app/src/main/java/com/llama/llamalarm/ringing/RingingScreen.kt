@@ -97,11 +97,28 @@ fun RingingScreen(
                     softWrap = false,
                 )
             }
-            Text(
-                text = "Alarm",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Spacer(Modifier.height(8.dp))
+
+            // Alarm title directly under the time, so it stays visible without scrolling in landscape.
+            if (alarm.label.isNotBlank()) {
+                Text(
+                    text = alarm.label,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp),
+                )
+            } else {
+                Text(
+                    text = "Alarm",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             Spacer(Modifier.height(28.dp))
 
@@ -153,22 +170,6 @@ fun RingingScreen(
                 Spacer(Modifier.height(24.dp))
             } else {
                 Spacer(Modifier.weight(1f))
-            }
-
-            // Alarm title, up to three lines
-            if (alarm.label.isNotBlank()) {
-                Text(
-                    text = alarm.label,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp),
-                )
-                Spacer(Modifier.height(20.dp))
             }
 
             Button(

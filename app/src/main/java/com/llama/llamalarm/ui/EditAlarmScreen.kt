@@ -107,7 +107,21 @@ fun EditAlarmScreen(
     var volumeOverride by remember { mutableStateOf(existing?.volume) }
     var vibrate by remember { mutableStateOf(existing?.vibrate ?: false) }
     var oneShotDate by remember {
-        mutableStateOf(existing?.date ?: defaultStart.date)
+        val existingDate = existing?.date
+        val existingIsPast = existingDate != null && type == AlarmType.ONE_SHOT &&
+            !java.time.LocalDateTime.of(existingDate, java.time.LocalTime.of(hour, minute))
+                .atZone(java.time.ZoneId.systemDefault())
+                .toInstant()
+                .isAfter(now)
+        mutableStateOf(
+            when {
+                existingDate == null -> defaultStart.date
+                // A one-shot alarm that already fired keeps a past date; start edits from the next
+                // occurrence of that time so it can be saved and turned back on.
+                existingIsPast -> AlarmDefaults.dateForTime(hour, minute, now)
+                else -> existingDate
+            }
+        )
     }
     // New one-time alarms (and recurring ones without a start date) follow the picked time
     // until a date is chosen manually.

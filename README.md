@@ -138,7 +138,9 @@ Tap **+** on the alarm list. The editor supports:
   capitalized. Tapping it scrolls the field into view above the on-screen keyboard.
 - **Pause** — set an inclusive **From**/**To** date window to skip every occurrence inside it;
   **Clear** removes the window. The list only says "Paused until …" while today is inside the
-  window; a pause scheduled for the future does not show that label yet.
+  window; a pause scheduled for the future does not show that label yet. A pause supersedes any
+  pending "skip next", and once the window has passed the dates clear themselves so the alarm
+  rings at its next normal occurrence.
 - **Ringtone** — choose **Default alarm sound**, **System sound** to open Android's own picker
   (showing the preinstalled alarm ringtones), or **Audio file** to pick a file from your
   music/audio library. Imported files are copied into the app's private storage, so
@@ -151,8 +153,10 @@ Tap **+** on the alarm list. The editor supports:
 
 The list is sorted by clock time from midnight onward (12:00 AM → 11:59 PM), ignoring dates.
 It shows each alarm's schedule and "Next ring: …". Use the on/off switch to enable or
-disable an alarm, or swipe an alarm left or right to delete it. The overflow menu (⋮) on an
-alarm offers:
+disable an alarm, or swipe an alarm left or right to delete it. Deleting shows an **Undo**
+snackbar so an accidental swipe can be reverted. Turning an old one-time alarm back on moves it
+to the next occurrence of its time instead of refusing to schedule a date that has passed. The
+overflow menu (⋮) on an alarm offers:
 
 | Action | Behavior |
 | --- | --- |
@@ -160,7 +164,7 @@ alarm offers:
 | **Skip next occurrence** | Skip only the next scheduled instance. For a one-time alarm this turns it off. |
 | **Pause… / Change pause** | Pick an inclusive start and end date; every occurrence in that window is skipped. |
 | **Resume (clear pause)** | Remove the pause window. |
-| **Delete** | Remove the alarm. |
+| **Delete** | Remove the alarm; an **Undo** snackbar appears afterwards. |
 
 ## When the alarm rings
 
